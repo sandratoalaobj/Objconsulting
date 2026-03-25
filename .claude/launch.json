@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "CashFlow Manager",
+      "runtimeExecutable": "/Users/sandratoalafraijo/Desktop/Programma/.venv/bin/python3",
+      "runtimeArgs": ["app.py"],
+      "port": 8050,
+      "autoPort": true
+    }
+  ]
+}

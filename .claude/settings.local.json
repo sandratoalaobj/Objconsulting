@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m pip install pandas openpyxl)",
+      "Bash(convert --version)",
+      "Bash(/Users/sandratoalafraijo/Desktop/Programma/.venv/bin/pip install:*)",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}

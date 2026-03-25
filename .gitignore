@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+
+# Database locale (non caricare su git — il server ne crea uno suo)
+data/cashflow.db
+data/cashflow.db-shm
+data/cashflow.db-wal
+data/cashflow.db-journal
+
+# Claude settings
+.claude/
+
+# macOS
+.DS_Store
+._*
+
+# App bundle locale
+CashFlow Manager.app/
+AppIcon.iconset/
+AppIcon.icns
+_make_icon.py

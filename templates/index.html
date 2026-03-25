@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CashFlow Manager — MYLIME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- ════════════════════  SIDEBAR  ════════════════════ -->
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="8" fill="white" fill-opacity="0.15"/>
+        <path d="M6 20 L11 13 L16 17 L22 8" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="22" cy="8" r="2" fill="#4ADE80"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">CashFlow</span>
+      <span class="brand-sub">MYLIME Manager</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">NAVIGAZIONE</div>
+  <ul class="sidebar-nav">
+    <li><a href="#" data-page="dashboard" class="nav-link active">
+      <span class="nav-icon">📊</span><span>Dashboard</span>
+    </a></li>
+    <li><a href="#" data-page="clienti" class="nav-link">
+      <span class="nav-icon">💚</span><span>Clienti (Incassi)</span>
+      <span class="nav-badge" id="badge-clienti">0</span>
+    </a></li>
+    <li><a href="#" data-page="fornitori" class="nav-link">
+      <span class="nav-icon">🔴</span><span>Fornitori (Uscite)</span>
+      <span class="nav-badge danger" id="badge-fornitori">0</span>
+    </a></li>
+    <li><a href="#" data-page="cashflow" class="nav-link">
+      <span class="nav-icon">📈</span><span>Cash Flow</span>
+    </a></li>
+    <li><a href="#" data-page="reports" class="nav-link">
+      <span class="nav-icon">📋</span><span>Report & Grafici</span>
+    </a></li>
+    <li id="nav-team-item" style="display:none"><a href="#" data-page="team" class="nav-link">
+      <span class="nav-icon">👥</span><span>Gestione Team</span>
+    </a></li>
+  </ul>
+
+  <div class="sidebar-section-label">AZIONI</div>
+  <div class="sidebar-actions">
+    <button class="sidebar-btn export-btn" id="btn-export-global">
+      <span>⬇</span> Esporta Excel
+    </button>
+    <button class="sidebar-btn reset-btn" id="btn-reset-global">
+      <span>↺</span> Reset Dati
+    </button>
+  </div>
+
+  <div class="sidebar-user" id="sidebar-user">
+    <div class="user-avatar" id="user-avatar">—</div>
+    <div class="user-info">
+      <div class="user-name"  id="user-name-label">—</div>
+      <div class="user-email" id="user-email-label">—</div>
+    </div>
+    <button class="logout-btn" id="btn-logout" title="Esci">⏻</button>
+  </div>
+
+  <div class="sidebar-footer">
+    <span id="clock"></span>
+  </div>
+</nav>
+
+<!-- ════════════════════  MAIN  ════════════════════ -->
+<main id="main-content">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="sidebar-toggle" class="sidebar-toggle-btn">☰</button>
+      <div class="page-breadcrumb">
+        <span id="breadcrumb-text">Dashboard</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topbar-date"></div>
+      <button class="btn btn-success btn-sm" id="btn-new-record" style="display:none">
+        + Nuovo
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: DASHBOARD
+  ─────────────────────────────────────────────────── -->
+  <section id="page-dashboard" class="page active">
+    <div class="page-header">
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">Panoramica generale del cash flow aziendale</p>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-body">
+          <div class="kpi-label">Totale Incassi Aperti</div>
+          <div class="kpi-value" id="kpi-incassi">—</div>
+          <div class="kpi-sub" id="kpi-incassi-n">— scadenze aperte</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-icon">💸</div>
+        <div class="kpi-body">
+          <div class="kpi-label">Totale Pagamenti Aperti</div>
+          <div class="kpi-value" id="kpi-pagamenti">—</div>
+          <div class="kpi-sub" id="kpi-pagamenti-n">— scadenze aperte</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-blue" id="kpi-netto-card">
+        <div class="kpi-icon">⚖️</div>
+        <div class="kpi-body">
+          <div class="kpi-label">Saldo Netto Previsionale</div>
+          <div class="kpi-value" id="kpi-netto">—</div>
+          <div class="kpi-sub">Incassi − Pagamenti</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-body">
+          <div class="kpi-label">Scaduti</div>
+          <div class="kpi-value" id="kpi-scaduti">—</div>
+          <div class="kpi-sub" id="kpi-scaduti-sub">incassi + pagamenti</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MINI CHARTS ROW -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>Cash Flow Mensile</h3>
+          <div class="chart-legend">
+            <span class="legend-dot green"></span>Incassi
+            <span class="legend-dot red"></span>Pagamenti
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-dashboard-cf"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>Saldo Cumulativo</h3>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-dashboard-cum"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCADENZE TABLE -->
+    <div class="card-section">
+      <div class="card-section-header">
+        <h3>Prossime Scadenze</h3>
+        <div class="toggle-group">
+          <button class="toggle-btn active" data-filter="all">Tutte</button>
+          <button class="toggle-btn" data-filter="incassi">Incassi</button>
+          <button class="toggle-btn" data-filter="pagamenti">Pagamenti</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover cf-table" id="tbl-scadenze">
+          <thead>
+            <tr>
+              <th>Tipo</th><th>Cliente/Fornitore</th><th>Fattura</th>
+              <th>Scadenza</th><th>Importo (EUR)</th><th>Stato</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-scadenze"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: CLIENTI
+  ─────────────────────────────────────────────────── -->
+  <section id="page-clienti" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Clienti — Scadenzario Incassi</h1>
+        <p class="page-subtitle">Gestione fatture attive e riscossioni</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-action btn-export" onclick="App.exportExcel()">⬇ Excel</button>
+        <button class="btn-action btn-primary" onclick="App.openForm('clienti')">+ Nuovo</button>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters-bar">
+      <input type="text" class="filter-input" id="filter-clienti" placeholder="🔍 Cerca cliente, fattura, protocollo…"/>
+      <select class="filter-select" id="filter-clienti-stato">
+        <option value="">Tutti gli stati</option>
+        <option>Aperta</option>
+        <option>Pagata (parziale)</option>
+        <option>Pagata</option>
+      </select>
+      <select class="filter-select" id="filter-clienti-cliente">
+        <option value="">Tutti i clienti</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover cf-table display" id="tbl-clienti">
+        <thead>
+          <tr>
+            <th>Stato</th><th>Protocollo</th><th>Cliente</th>
+            <th>Mod. Pagamento</th><th>Fattura</th><th>Dt Fattura</th>
+            <th>Scadenza</th><th>Importo €</th><th>Saldo €</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-clienti"></tbody>
+        <tfoot>
+          <tr class="table-total">
+            <td colspan="7" class="text-end fw-bold">Totale selezionato:</td>
+            <td id="total-importo-clienti" class="fw-bold text-success"></td>
+            <td id="total-saldo-clienti" class="fw-bold text-success"></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: FORNITORI
+  ─────────────────────────────────────────────────── -->
+  <section id="page-fornitori" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Fornitori — Scadenzario Pagamenti</h1>
+        <p class="page-subtitle">Gestione fatture passive e uscite</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-action btn-export" onclick="App.exportExcel()">⬇ Excel</button>
+        <button class="btn-action btn-primary" onclick="App.openForm('fornitori')">+ Nuovo</button>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <input type="text" class="filter-input" id="filter-fornitori" placeholder="🔍 Cerca fornitore, fattura, protocollo…"/>
+      <select class="filter-select" id="filter-fornitori-stato">
+        <option value="">Tutti gli stati</option>
+        <option>Aperta</option>
+        <option>Pagata (parziale)</option>
+        <option>Pagata</option>
+      </select>
+      <select class="filter-select" id="filter-fornitori-fornitore">
+        <option value="">Tutti i fornitori</option>
+      </select>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover cf-table display" id="tbl-fornitori">
+        <thead>
+          <tr>
+            <th>Stato</th><th>Protocollo</th><th>Fornitore</th>
+            <th>Mod. Pagamento</th><th>Fattura</th><th>Dt Fattura</th>
+            <th>Scadenza</th><th>Importo €</th><th>Saldo €</th><th>Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-fornitori"></tbody>
+        <tfoot>
+          <tr class="table-total">
+            <td colspan="7" class="text-end fw-bold">Totale selezionato:</td>
+            <td id="total-importo-fornitori" class="fw-bold text-danger"></td>
+            <td id="total-saldo-fornitori" class="fw-bold text-danger"></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: CASH FLOW
+  ─────────────────────────────────────────────────── -->
+  <section id="page-cashflow" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Cash Flow Previsionale</h1>
+        <p class="page-subtitle">Flusso di cassa mensile aggregato</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-action btn-export" onclick="App.exportExcel()">⬇ Excel</button>
+      </div>
+    </div>
+
+    <!-- CF SUMMARY CARDS -->
+    <div class="cf-summary-grid" id="cf-summary"></div>
+
+    <div class="charts-row single">
+      <div class="chart-card full">
+        <div class="chart-card-header">
+          <h3>Incassi vs Pagamenti per Mese</h3>
+          <div class="chart-type-toggle">
+            <button class="toggle-btn active" data-chart="bar">Barre</button>
+            <button class="toggle-btn" data-chart="line">Linee</button>
+          </div>
+        </div>
+        <div class="chart-container tall">
+          <canvas id="chart-cf-bar"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-card-header"><h3>Saldo Netto Mensile</h3></div>
+        <div class="chart-container"><canvas id="chart-cf-netto"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header"><h3>Saldo Cumulativo</h3></div>
+        <div class="chart-container"><canvas id="chart-cf-cum"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card-section">
+      <div class="card-section-header"><h3>Dettaglio Mensile</h3></div>
+      <div class="table-responsive">
+        <table class="table table-hover cf-table" id="tbl-cashflow">
+          <thead>
+            <tr>
+              <th>Mese</th><th>Incassi (€)</th><th>Pagamenti (€)</th>
+              <th>Netto (€)</th><th>Cumulativo (€)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-cashflow"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: REPORTS
+  ─────────────────────────────────────────────────── -->
+  <section id="page-reports" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Report & Grafici</h1>
+        <p class="page-subtitle">Analisi approfondita per ogni variabile</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-action btn-export" onclick="App.exportExcel()">⬇ Excel</button>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="report-tabs">
+      <button class="report-tab active" data-tab="clienti-analysis">Analisi Clienti</button>
+      <button class="report-tab" data-tab="fornitori-analysis">Analisi Fornitori</button>
+      <button class="report-tab" data-tab="pagamenti-analysis">Modalità Pagamento</button>
+      <button class="report-tab" data-tab="stato-analysis">Stato Pratiche</button>
+      <button class="report-tab" data-tab="timeline-analysis">Timeline Scadenze</button>
+    </div>
+
+    <!-- TAB: CLIENTI ANALYSIS -->
+    <div class="report-panel active" id="tab-clienti-analysis">
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Incassi per Cliente (Top 10)</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-clienti-bar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Distribuzione Incassi</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-clienti-pie"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: FORNITORI ANALYSIS -->
+    <div class="report-panel" id="tab-fornitori-analysis">
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Pagamenti per Fornitore (Top 10)</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-fornitori-bar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Distribuzione Pagamenti</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-fornitori-pie"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: MODALITÀ PAGAMENTO -->
+    <div class="report-panel" id="tab-pagamenti-analysis">
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Incassi per Modalità di Pagamento</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-modpag-inc"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Pagamenti per Modalità</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-modpag-pag"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: STATO -->
+    <div class="report-panel" id="tab-stato-analysis">
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Stato Pratiche — Clienti</h3></div>
+          <div class="chart-container"><canvas id="chart-r-stato-cli"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header"><h3>Stato Pratiche — Fornitori</h3></div>
+          <div class="chart-container"><canvas id="chart-r-stato-for"></canvas></div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card full">
+          <div class="chart-card-header"><h3>Importo per Stato</h3></div>
+          <div class="chart-container"><canvas id="chart-r-stato-imp"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: TIMELINE -->
+    <div class="report-panel" id="tab-timeline-analysis">
+      <div class="charts-row single">
+        <div class="chart-card full">
+          <div class="chart-card-header"><h3>Timeline Scadenze</h3></div>
+          <div class="chart-container tall"><canvas id="chart-r-timeline"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────────────────────────────
+       PAGE: TEAM (solo admin)
+  ─────────────────────────────────────────────────── -->
+  <section id="page-team" class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Gestione Team</h1>
+        <p class="page-subtitle">Utenti con accesso al CashFlow Manager</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn-action btn-primary" onclick="Team.openAdd()">+ Nuovo Utente</button>
+      </div>
+    </div>
+
+    <div class="card-section">
+      <div class="card-section-header"><h3>Utenti Registrati</h3></div>
+      <div class="table-responsive">
+        <table class="table table-hover cf-table" id="tbl-team">
+          <thead>
+            <tr><th>Nome</th><th>Email</th><th>Ruolo</th><th>Azioni</th></tr>
+          </thead>
+          <tbody id="tbody-team"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-section" style="margin-top:16px">
+      <div class="card-section-header"><h3>🔒 Cambia la tua Password</h3></div>
+      <div style="padding:20px;max-width:400px">
+        <div class="form-group" style="margin-bottom:14px">
+          <label style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.4px">Password Attuale</label>
+          <input type="password" class="form-control" id="old-pwd" placeholder="••••••••"/>
+        </div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.4px">Nuova Password</label>
+          <input type="password" class="form-control" id="new-pwd" placeholder="••••••••"/>
+        </div>
+        <div class="form-group" style="margin-bottom:20px">
+          <label style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.4px">Conferma Nuova Password</label>
+          <input type="password" class="form-control" id="confirm-pwd" placeholder="••••••••"/>
+        </div>
+        <button class="btn-action btn-primary" onclick="Team.changePassword()">💾 Salva Password</button>
+      </div>
+    </div>
+  </section>
+
+</main><!-- /main-content -->
+
+
+<!-- ════════════════════  MODAL: ADD USER  ════════════════════ -->
+<div class="modal-overlay" id="modal-adduser-overlay">
+  <div class="modal-box confirm-box" style="width:min(480px,95vw)">
+    <div class="modal-header">
+      <h2>➕ Nuovo Utente</h2>
+      <button class="modal-close" onclick="App.closeModal('adduser')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group span-2">
+          <label>Nome Completo *</label>
+          <input type="text" class="form-control" id="nu-name" placeholder="Mario Rossi"/>
+        </div>
+        <div class="form-group span-2">
+          <label>Email *</label>
+          <input type="email" class="form-control" id="nu-email" placeholder="mario@azienda.it"/>
+        </div>
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" class="form-control" id="nu-password" placeholder="min. 6 caratteri"/>
+        </div>
+        <div class="form-group">
+          <label>Ruolo</label>
+          <select class="form-control" id="nu-role">
+            <option value="user">Utente</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action btn-secondary" onclick="App.closeModal('adduser')">Annulla</button>
+      <button class="btn-action btn-primary" onclick="Team.saveUser()">💾 Crea Utente</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════  MODAL: ADD / EDIT  ════════════════════ -->
+<div class="modal-overlay" id="modal-form-overlay">
+  <div class="modal-box" id="modal-form">
+    <div class="modal-header">
+      <h2 id="modal-title">Nuova Registrazione</h2>
+      <button class="modal-close" id="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="record-form" novalidate>
+        <input type="hidden" id="f-id"/>
+        <input type="hidden" id="f-type"/>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Stato *</label>
+            <select class="form-control" id="f-stato" required>
+              <option value="">— Seleziona —</option>
+              <option>Aperta</option>
+              <option>Pagata (parziale)</option>
+              <option>Pagata</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Protocollo</label>
+            <input type="text" class="form-control" id="f-protocollo" placeholder="es. FVL29 [1/1]"/>
+          </div>
+          <div class="form-group span-2">
+            <label>Cliente / Fornitore *</label>
+            <input type="text" class="form-control" id="f-cliente" required placeholder="es. 5 - RICHARD'S MILANO SRL"/>
+          </div>
+          <div class="form-group">
+            <label>Modalità di Pagamento</label>
+            <select class="form-control" id="f-modalita">
+              <option value="">— Seleziona —</option>
+              <option>Bonifico da cliente</option>
+              <option>Bonifico a fornitore (IBAN)</option>
+              <option>Contanti</option>
+              <option>RIBA</option>
+              <option>SEPA Direct Debit</option>
+              <option>SEPA Direct Debit CORE</option>
+              <option>Carta di pagamento</option>
+              <option>Altro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Conto Finanziario</label>
+            <input type="text" class="form-control" id="f-conto" placeholder="es. 3205001 - Banca Intesa"/>
+          </div>
+          <div class="form-group">
+            <label>N° Fattura</label>
+            <input type="text" class="form-control" id="f-fattura" placeholder="es. FVL29"/>
+          </div>
+          <div class="form-group">
+            <label>Protocollo Distinta</label>
+            <input type="number" class="form-control" id="f-distinta" placeholder="— opzionale —"/>
+          </div>
+          <div class="form-group">
+            <label>Data Fattura</label>
+            <input type="text" class="form-control" id="f-data-fattura" placeholder="GG/MM/AAAA"/>
+          </div>
+          <div class="form-group">
+            <label>Data Scadenza *</label>
+            <input type="text" class="form-control" id="f-data-scadenza" required placeholder="GG/MM/AAAA"/>
+          </div>
+          <div class="form-group">
+            <label>Valuta</label>
+            <select class="form-control" id="f-valuta">
+              <option>EUR</option>
+              <option>USD</option>
+              <option>GBP</option>
+              <option>CHF</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Importo *</label>
+            <input type="number" step="0.01" class="form-control" id="f-importo" required placeholder="0.00"/>
+          </div>
+          <div class="form-group">
+            <label>Importo (EUR)</label>
+            <input type="number" step="0.01" class="form-control" id="f-importo-eur" placeholder="0.00"/>
+          </div>
+          <div class="form-group">
+            <label>Saldo Rata (EUR)</label>
+            <input type="number" step="0.01" class="form-control" id="f-saldo" placeholder="0.00"/>
+          </div>
+          <div class="form-group">
+            <label>Presentazione</label>
+            <input type="number" step="0.01" class="form-control" id="f-presentazione" placeholder="— opzionale —"/>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action btn-secondary" id="btn-cancel-form">Annulla</button>
+      <button class="btn-action btn-primary" id="btn-save-form">💾 Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════  MODAL: RESET CONFIRM  ════════════════════ -->
+<div class="modal-overlay" id="modal-reset-overlay">
+  <div class="modal-box confirm-box">
+    <div class="modal-header danger">
+      <h2>⚠️ Conferma Reset</h2>
+      <button class="modal-close" onclick="App.closeModal('reset')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Sei sicuro di voler <strong>ripristinare tutti i dati</strong> ai valori iniziali?</p>
+      <p class="confirm-warning">⚠️ Questa operazione è <strong>irreversibile</strong>. Tutte le modifiche andranno perse.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action btn-secondary" onclick="App.closeModal('reset')">Annulla</button>
+      <button class="btn-action btn-danger" id="btn-confirm-reset">🗑 Sì, Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════  MODAL: DELETE CONFIRM  ════════════════════ -->
+<div class="modal-overlay" id="modal-delete-overlay">
+  <div class="modal-box confirm-box">
+    <div class="modal-header danger">
+      <h2>Elimina Registrazione</h2>
+      <button class="modal-close" onclick="App.closeModal('delete')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Vuoi eliminare questa registrazione?</p>
+      <p class="confirm-warning" id="delete-item-info"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action btn-secondary" onclick="App.closeModal('delete')">Annulla</button>
+      <button class="btn-action btn-danger" id="btn-confirm-delete">Elimina</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════  TOAST  ════════════════════ -->
+<div id="toast-container"></div>
+
+
+<!-- ════════════════════  SCRIPTS  ════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<script src="{{ url_for('static', filename='js/modules/utils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/clienti.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/fornitori.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/cashflow.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/reports.js') }}"></script>
+<script src="{{ url_for('static', filename='js/modules/team.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
